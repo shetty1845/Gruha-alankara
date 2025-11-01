@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Room Analysis - Gruha Alankara{% endblock %}
+
+{% block content %}
+<div class="analyze-container">
+    <div class="analyze-header">
+        <h1 class="page-title">Room Analysis</h1>
+        <p class="page-subtitle">Upload a photo of your room to begin AI-powered analysis</p>
+    </div>
+
+    <div class="upload-section">
+        <div class="upload-card">
+            <div class="upload-area" id="uploadArea">
+                <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                <h3>Drag & Drop Your Room Photo</h3>
+                <p>or click to browse</p>
+                <input type="file" id="fileInput" accept="image/*" hidden>
+                <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                    Choose File
+                </button>
+            </div>
+            
+            <div class="preview-area" id="previewArea" style="display: none;">
+                <img id="previewImage" src="" alt="Room preview">
+                <button class="btn btn-secondary" onclick="resetUpload()">
+                    <i class="fas fa-redo"></i> Change Image
+                </button>
+            </div>
+        </div>
+
+        <div class="analysis-controls">
+            <div class="input-group">
+                <label for="roomType">Room Type</label>
+                <select id="roomType" class="form-control">
+                    <option value="living room">Living Room</option>
+                    <option value="bedroom">Bedroom</option>
+                    <option value="kitchen">Kitchen</option>
+                    <option value="bathroom">Bathroom</option>
+                    <option value="dining room">Dining Room</option>
+                    <option value="office">Home Office</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary btn-large" id="analyzeBtn" onclick="analyzeRoom()" disabled>
+                <i class="fas fa-magic"></i> Analyze Room
+            </button>
+        </div>
+    </div>
+
+    <div class="results-section" id="resultsSection" style="display: none;">
+        <h2 class="section-title">Analysis Results</h2>
+        
+        <div class="results-grid">
+            <div class="result-card">
+                <div class="result-icon">
+                    <i class="fas fa-ruler-combined"></i>
+                </div>
+                <h3>Dimensions</h3>
+                <div id="dimensionsResult" class="result-content"></div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <h3>Lighting Analysis</h3>
+                <div id="lightingResult" class="result-content"></div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">
+                    <i class="fas fa-paint-brush"></i>
+                </div>
+                <h3>Color Palette</h3>
+                <div id="colorsResult" class="result-content"></div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-icon">
+                    <i class="fas fa-border-style"></i>
+                </div>
+                <h3>Room Features</h3>
+                <div id="featuresResult" class="result-content"></div>
+            </div>
+        </div>
+
+        <div class="next-steps">
+            <button class="btn btn-primary btn-large" onclick="proceedToDesign()">
+                <i class="fas fa-arrow-right"></i> Proceed to Design
+            </button>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>Analyzing your room...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let uploadedFile = null;
+let analysisData = null;
+
+// File upload handling
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+const previewArea = document.getElementById('previewArea');
+const previewImage = document.getElementById('previewImage');
+const analyzeBtn = document.getElementById('analyzeBtn');
+
+fileInput.addEventListener('change', handleFileSelect);
+
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('drag-over');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleFile(files[0]);
+    }
+});
+
+function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) {
+        handleFile(file);
+    }
+}
+
+function handleFile(file) {
+    if (!file.type.startsWith('image/')) {
+        alert('Please upload an image file');
+        return;
+    }
+
+    uploadedFile = file;
+    const reader = new FileReader();
+    
+    reader.onload = (e) => {
+        previewImage.src = e.target.result;
+        uploadArea.style.display = 'none';
+        previewArea.style.display = 'block';
+        analyzeBtn.disabled = false;
+    };
+    
+    reader.readAsDataURL(file);
+}
+
+function resetUpload() {
+    uploadedFile = null;
+    fileInput.value = '';
+    uploadArea.style.display = 'flex';
+    previewArea.style.display = 'none';
+    analyzeBtn.disabled = true;
+    document.getElementById('resultsSection').style.display = 'none';
+}
+
+async function analyzeRoom() {
+    if (!uploadedFile) return;
+
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    loadingOverlay.style.display = 'flex';
+
+    const formData = new FormData();
+    formData.append('room_image', uploadedFile);
+    formData.append('room_type', document.getElementById('roomType').value);
+
+    try {
+        const response = await fetch('/analyze', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+            analysisData = data.analysis;
+            displayResults(data.analysis);
+            document.getElementById('resultsSection').style.display = 'block';
+            
+            // Store for next step
+            sessionStorage.setItem('analysisData', JSON.stringify(data));
+        } else {
+            alert('Analysis failed: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error analyzing room: ' + error.message);
+    } finally {
+        loadingOverlay.style.display = 'none';
+    }
+}
+
+function displayResults(analysis) {
+    // Dimensions
+    const dims = analysis.dimensions;
+    document.getElementById('dimensionsResult').innerHTML = `
+        <p><strong>Width:</strong> ${dims.width} ${dims.unit}</p>
+        <p><strong>Length:</strong> ${dims.length} ${dims.unit}</p>
+        <p><strong>Height:</strong> ${dims.height} ${dims.unit}</p>
+        <p><strong>Area:</strong> ${dims.area} sq ${dims.unit}</p>
+    `;
+
+    // Lighting
+    const lighting = analysis.lighting;
+    document.getElementById('lightingResult').innerHTML = `
+        <p><strong>Quality:</strong> ${lighting.quality}</p>
+        <p><strong>Brightness:</strong> ${lighting.average_brightness}/255</p>
+        <p class="recommendation">${lighting.recommendation}</p>
+    `;
+
+    // Colors
+    const colors = analysis.dominant_colors;
+    let colorsHTML = '<div class="color-swatches">';
+    colors.forEach(color => {
+        colorsHTML += `<div class="color-swatch" style="background-color: ${color};" title="${color}"></div>`;
+    });
+    colorsHTML += '</div>';
+    document.getElementById('colorsResult').innerHTML = colorsHTML;
+
+    // Features
+    const features = analysis.structural_features;
+    document.getElementById('featuresResult').innerHTML = `
+        <p><strong>Complexity:</strong> ${features.complexity}</p>
+        <p><strong>Detected Edges:</strong> ${features.detected_edges}</p>
+        <p><strong>Orientation:</strong> ${features.wall_orientation}</p>
+    `;
+}
+
+function proceedToDesign() {
+    window.location.href = "{{ url_for('design_view') }}";
+}
+</script>
+{% endblock %}

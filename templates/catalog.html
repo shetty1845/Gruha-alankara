@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}Design Catalog - Gruha Alankara{% endblock %}
+
+{% block content %}
+<div class="catalog-container">
+    <div class="catalog-header">
+        <h1 class="page-title">My Design Catalog</h1>
+        <p class="page-subtitle">Browse and manage your saved interior designs</p>
+    </div>
+
+    <div class="catalog-filters">
+        <div class="filter-group">
+            <label>Filter by Style:</label>
+            <select id="styleFilter" class="form-control" onchange="filterDesigns()">
+                <option value="">All Styles</option>
+                <option value="Modern Minimalist">Modern Minimalist</option>
+                <option value="Scandinavian">Scandinavian</option>
+                <option value="Industrial">Industrial</option>
+                <option value="Bohemian">Bohemian</option>
+                <option value="Contemporary">Contemporary</option>
+                <option value="Traditional">Traditional</option>
+                <option value="Mid-Century Modern">Mid-Century Modern</option>
+                <option value="Farmhouse">Farmhouse</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Filter by Room:</label>
+            <select id="roomFilter" class="form-control" onchange="filterDesigns()">
+                <option value="">All Rooms</option>
+                <option value="living room">Living Room</option>
+                <option value="bedroom">Bedroom</option>
+                <option value="kitchen">Kitchen</option>
+                <option value="dining room">Dining Room</option>
+                <option value="office">Home Office</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Sort by:</label>
+            <select id="sortBy" class="form-control" onchange="sortDesigns()">
+                <option value="date-desc">Newest First</option>
+                <option value="date-asc">Oldest First</option>
+                <option value="budget-desc">Highest Budget</option>
+                <option value="budget-asc">Lowest Budget</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="catalog-grid" id="catalogGrid">
+        {% if designs %}
+            {% for design in designs %}
+            <div class="catalog-card" data-style="{{ design.style }}" data-room="{{ design.room_type }}" data-budget="{{ design.budget }}" data-date="{{ design.created_at }}">
+                <div class="catalog-card-header">
+                    <h3>{{ design.title }}</h3>
+                    <div class="card-actions">
+                        <button class="icon-btn" onclick="viewDesign({{ design.id }})" title="View Design">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="icon-btn" onclick="deleteDesign({{ design.id }})" title="Delete Design">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="catalog-card-body">
+                    <div class="card-info">
+                        <div class="info-item">
+                            <i class="fas fa-door-open"></i>
+                            <span>{{ design.room_type|title }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-palette"></i>
+                            <span>{{ design.style }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-dollar-sign"></i>
+                            <span>${{ "{:,.0f}".format(design.budget) }}</span>
+                        </div>
+                    </div>
+                    <div class="card-date">
+                        <i class="fas fa-calendar"></i>
+                        Created: {{ design.created_at }}
+                    </div>
+                </div>
+                <div class="catalog-card-footer">
+                    <button class="btn btn-small btn-primary" onclick="editDesign({{ design.id }})">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                    <button class="btn btn-small btn-secondary" onclick="duplicateDesign({{ design.id }})">
+                        <i class="fas fa-copy"></i> Duplicate
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-folder-open"></i>
+                <h3>No Designs Yet</h3>
+                <p>Start creating amazing interior designs with AI</p>
+                <a href="{{ url_for('design_view') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Create First Design
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterDesigns() {
+    const styleFilter = document.getElementById('styleFilter').value.toLowerCase();
+    const roomFilter = document.getElementById('roomFilter').value.toLowerCase();
+    const cards = document.querySelectorAll('.catalog-card');
+
+    cards.forEach(card => {
+        const cardStyle = card.getAttribute('data-style').toLowerCase();
+        const cardRoom = card.getAttribute('data-room').toLowerCase();
+
+        const styleMatch = !styleFilter || cardStyle === styleFilter;
+        const roomMatch = !roomFilter || cardRoom === roomFilter;
+
+        if (styleMatch && roomMatch) {
+            card.style.display = 'block';
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 50);
+        } else {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.display = 'none';
+            }, 300);
+        }
+    });
+
+    // Show empty state if no cards visible
+    checkEmptyState();
+}
+
+function sortDesigns() {
+    const sortBy = document.getElementById('sortBy').value;
+    const grid = document.getElementById('catalogGrid');
+    const cards = Array.from(grid.querySelectorAll('.catalog-card'));
+
+    cards.sort((a, b) => {
+        switch(sortBy) {
+            case 'date-desc':
+                return new Date(b.getAttribute('data-date')) - new Date(a.getAttribute('data-date'));
+            case 'date-asc':
+                return new Date(a.getAttribute('data-date')) - new Date(b.getAttribute('data-date'));
+            case 'budget-desc':
+                return parseFloat(b.getAttribute('data-budget')) - parseFloat(a.getAttribute('data-budget'));
+            case 'budget-asc':
+                return parseFloat(a.getAttribute('data-budget')) - parseFloat(b.getAttribute('data-budget'));
+            default:
+                return 0;
+        }
+    });
+
+    // Re-append sorted cards
+    cards.forEach(card => grid.appendChild(card));
+}
+
+function checkEmptyState() {
+    const cards = document.querySelectorAll('.catalog-card');
+    const visibleCards = Array.from(cards).filter(card => card.style.display !== 'none');
+    
+    let emptyState = document.querySelector('.empty-state-filter');
+    
+    if (visibleCards.length === 0 && cards.length > 0) {
+        if (!emptyState) {
+            emptyState = document.createElement('div');
+            emptyState.className = 'empty-state empty-state-filter';
+            emptyState.innerHTML = `
+                <i class="fas fa-search"></i>
+                <h3>No Designs Found</h3>
+                <p>Try adjusting your filters</p>
+                <button class="btn btn-secondary" onclick="clearFilters()">
+                    <i class="fas fa-times"></i> Clear Filters
+                </button>
+            `;
+            document.getElementById('catalogGrid').appendChild(emptyState);
+        }
+    } else if (emptyState) {
+        emptyState.remove();
+    }
+}
+
+function clearFilters() {
+    document.getElementById('styleFilter').value = '';
+    document.getElementById('roomFilter').value = '';
+    filterDesigns();
+}
+
+async function viewDesign(designId) {
+    try {
+        const response = await fetch(`/get-design/${designId}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            // Store design in session and redirect
+            sessionStorage.setItem('currentDesign', JSON.stringify(data.design));
+            window.location.href = "{{ url_for('design_view') }}";
+        } else {
+            showNotification('Failed to load design', 'error');
+        }
+    } catch (error) {
+        console.error('Error viewing design:', error);
+        showNotification('Error loading design', 'error');
+    }
+}
+
+async function deleteDesign(designId) {
+    if (!confirm('Are you sure you want to delete this design? This action cannot be undone.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/delete-design/${designId}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showNotification('✅ Design deleted successfully', 'success');
+            // Remove card with animation
+            const card = document.querySelector(`[onclick*="${designId}"]`).closest('.catalog-card');
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+                card.remove();
+                checkEmptyState();
+            }, 300);
+        } else {
+            showNotification('❌ Failed to delete design', 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting design:', error);
+        showNotification('❌ Error deleting design', 'error');
+    }
+}
+
+function editDesign(designId) {
+    viewDesign(designId);
+}
+
+async function duplicateDesign(designId) {
+    try {
+        const response = await fetch(`/get-design/${designId}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            const duplicateData = {
+                ...data.design,
+                title: data.design.title + ' (Copy)',
+                id: undefined
+            };
+            
+            const saveResponse = await fetch('/save-design', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(duplicateData)
+            });
+            
+            const saveData = await saveResponse.json();
+            
+            if (saveData.success) {
+                showNotification('✅ Design duplicated successfully', 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showNotification('❌ Failed to duplicate design', 'error');
+            }
+        }
+    } catch (error) {
+        console.error('Error duplicating design:', error);
+        showNotification('❌ Error duplicating design', 'error');
+    }
+}
+
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    Object.assign(notification.style, {
+        position: 'fixed',
+        top: '100px',
+        right: '20px',
+        padding: '1rem 1.5rem',
+        borderRadius: '12px',
+        background: type === 'success' ? 'linear-gradient(135deg, #4ade80, #22c55e)' :
+                   type === 'error' ? 'linear-gradient(135deg, #ef4444, #dc2626)' :
+                   'linear-gradient(135deg, #667eea, #764ba2)',
+        color: 'white',
+        fontWeight: '600',
+        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
+        zIndex: '10000',
+        animation: 'slideInRight 0.3s ease',
+        maxWidth: '400px'
+    });
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOutRight 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+</script>
+{% endblock %}

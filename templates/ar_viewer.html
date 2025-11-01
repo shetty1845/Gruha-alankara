@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block title %}AR Viewer - Gruha Alankara{% endblock %}
+
+{% block content %}
+<div class="ar-container">
+    <div class="ar-header">
+        <h1 class="page-title">AR Furniture Placement</h1>
+        <p class="page-subtitle">Place furniture in your real room using AR</p>
+    </div>
+
+    <div class="ar-content">
+        <!-- Furniture Selection -->
+        <div class="furniture-selector">
+            <h3><i class="fas fa-couch"></i> Select Furniture</h3>
+            <div class="furniture-grid" id="furnitureGrid">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- AR Model Viewer (Google Model Viewer - Works on ALL devices) -->
+        <div class="model-viewer-container">
+            <model-viewer
+                id="mainModelViewer"
+                alt="Interior furniture"
+                camera-controls
+                touch-action="pan-y"
+                auto-rotate
+                ar
+                ar-modes="webxr scene-viewer quick-look"
+                ar-scale="auto"
+                camera-orbit="0deg 75deg 2m"
+                shadow-intensity="1"
+                environment-image="neutral"
+                exposure="1"
+                style="width: 100%; height: 500px;">
+                
+                <button slot="ar-button" class="ar-button">
+                    <i class="fas fa-mobile-alt"></i> View in Your Space
+                </button>
+                
+                <div class="ar-prompt" id="ar-prompt">
+                    <img src="https://modelviewer.dev/shared-assets/icons/hand.png" alt="hand">
+                </div>
+            </model-viewer>
+
+            <div class="model-info" id="modelInfo">
+                <h4>Selected: <span id="selectedItemName">Modern Sofa</span></h4>
+                <p id="selectedItemDesc">Tap "View in Your Space" to place this in AR</p>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="ar-controls">
+            <button class="control-btn" onclick="changeColor('#8B4513')">
+                <span class="color-swatch" style="background: #8B4513;"></span>
+                Wood
+            </button>
+            <button class="control-btn" onclick="changeColor('#A0522D')">
+                <span class="color-swatch" style="background: #A0522D;"></span>
+                Brown
+            </button>
+            <button class="control-btn" onclick="changeColor('#FFFFFF')">
+                <span class="color-swatch" style="background: #FFFFFF; border: 1px solid #ccc;"></span>
+                White
+            </button>
+            <button class="control-btn" onclick="changeColor('#000000')">
+                <span class="color-swatch" style="background: #000000;"></span>
+                Black
+            </button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="ar-instructions">
+            <div class="instruction-item">
+                <i class="fas fa-mobile-alt"></i>
+                <p>Works on iOS (Quick Look) and Android (Scene Viewer)</p>
+            </div>
+            <div class="instruction-item">
+                <i class="fas fa-hand-pointer"></i>
+                <p>Rotate and zoom with touch gestures</p>
+            </div>
+            <div class="instruction-item">
+                <i class="fas fa-cube"></i>
+                <p>Tap AR button to place in your room</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Google Model Viewer Library -->
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+
+<script>
+// Furniture models database with GLB files
+const furnitureModels = {
+    sofa: {
+        name: 'Modern Sofa',
+        description: 'Contemporary 3-seater sofa',
+        model: 'https://modelviewer.dev/shared-assets/models/glTF-Sample-Models/2.0/DamagedHelmet/glTF-Binary/DamagedHelmet.glb',
+        ios: 'https://modelviewer.dev/shared-assets/models/Astronaut.usdz',
+        icon: 'fa-couch'
+    },
+    chair: {
+        name: 'Armchair',
+        description: 'Comfortable accent chair',
+        model: 'https://modelviewer.dev/shared-assets/models/Astronaut.glb',
+        ios: 'https://modelviewer.dev/shared-assets/models/Astronaut.usdz',
+        icon: 'fa-chair'
+    },
+    table: {
+        name: 'Coffee Table',
+        description: 'Modern glass coffee table',
+        model: 'https://modelviewer.dev/shared-assets/models/reflective-sphere.gltf',
+        ios: 'https://modelviewer.dev/shared-assets/models/Astronaut.usdz',
+        icon: 'fa-border-all'
+    },
+    lamp: {
+        name: 'Floor Lamp',
+        description: 'Contemporary floor lamp',
+        model: 'https://modelviewer.dev/shared-assets/models/Astronaut.glb',
+        ios: 'https://modelviewer.dev/shared-assets/models/Astronaut.usdz',
+        icon: 'fa-lightbulb'
+    },
+    plant: {
+        name: 'Indoor Plant',
+        description: 'Decorative potted plant',
+        model: 'https://modelviewer.dev/shared-assets/models/Astronaut.glb',
+        ios: 'https://modelviewer.dev/shared-assets/models/Astronaut.usdz',
+        icon: 'fa-leaf'
+    },
+    shelf: {
+        name: 'Bookshelf',
+        description: 'Modern storage unit',
+        model: 'https://modelviewer.dev/shared-assets/models/Astronaut.glb',
+        ios: 'https://modelviewer.dev/shared-assets/models/Astronaut.usdz',
+        icon: 'fa-book'
+    }
+};
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('🏡 AR Viewer initialized with Google Model Viewer');
+    loadFurnitureGrid();
+    
+    // Load design from session if available
+    const savedDesign = sessionStorage.getItem('currentDesign');
+    if (savedDesign) {
+        console.log('✓ Loaded saved design for AR');
+    }
+});
+
+function loadFurnitureGrid() {
+    const grid = document.getElementById('furnitureGrid');
+    
+    Object.keys(furnitureModels).forEach((key) => {
+        const furniture = furnitureModels[key];
+        
+        const item = document.createElement('div');
+        item.className = 'furniture-card';
+        item.innerHTML = `
+            <div class="furniture-icon">
+                <i class="fas ${furniture.icon}"></i>
+            </div>
+            <h4>${furniture.name}</h4>
+            <p>${furniture.description}</p>
+        `;
+        
+        item.onclick = () => loadModel(furniture);
+        grid.appendChild(item);
+    });
+    
+    // Load first model by default
+    loadModel(furnitureModels.sofa);
+}
+
+function loadModel(furniture) {
+    const modelViewer = document.getElementById('mainModelViewer');
+    
+    // Update model sources
+    modelViewer.setAttribute('src', furniture.model);
+    modelViewer.setAttribute('ios-src', furniture.ios);
+    modelViewer.setAttribute('alt', furniture.description);
+    
+    // Update info
+    document.getElementById('selectedItemName').textContent = furniture.name;
+    document.getElementById('selectedItemDesc').textContent = furniture.description;
+    
+    console.log('✓ Loaded:', furniture.name);
+    
+    // Highlight selected
+    document.querySelectorAll('.furniture-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    event.target.closest('.furniture-card')?.classList.add('selected');
+}
+
+function changeColor(color) {
+    const modelViewer = document.getElementById('mainModelViewer');
+    // Note: This requires models with material support
+    console.log('Color change to:', color);
+}
+
+// Check AR availability
+const modelViewer = document.getElementById('mainModelViewer');
+modelViewer.addEventListener('load', () => {
+    console.log('✓ Model loaded successfully');
+});
+
+modelViewer.addEventListener('ar-status', (event) => {
+    console.log('AR Status:', event.detail.status);
+});
+</script>
+
+<style>
+.ar-container {
+    padding: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.ar-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.ar-content {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 2rem;
+}
+
+.furniture-selector {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+}
+
+.furniture-selector h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+}
+
+.furniture-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.furniture-card {
+    background: rgba(102, 126, 234, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.furniture-card:hover,
+.furniture-card.selected {
+    background: rgba(102, 126, 234, 0.15);
+    border-color: var(--primary-color);
+    transform: translateX(5px);
+}
+
+.furniture-icon {
+    font-size: 2rem;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.furniture-card h4 {
+    color: var(--text-primary);
+    margin: 0.5rem 0;
+    font-size: 1.1rem;
+}
+
+.furniture-card p {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin: 0;
+}
+
+.model-viewer-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+}
+
+model-viewer {
+    background: #000;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.ar-button {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: var(--border-radius);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem auto;
+    transition: all 0.3s ease;
+}
+
+.ar-button:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-glow);
+}
+
+.model-info {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 8px;
+}
+
+.model-info h4 {
+    color: var(--text-primary);
+    margin: 0 0 0.5rem 0;
+}
+
+.model-info p {
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.ar-controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.control-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.control-btn:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+}
+
+.color-swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.ar-instructions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.instruction-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.instruction-item i {
+    font-size: 2rem;
+    color: var(--primary-color);
+}
+
+.instruction-item p {
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+@media (max-width: 968px) {
+    .ar-content {
+        grid-template-columns: 1fr;
+    }
+    
+    model-viewer {
+        height: 400px !important;
+    }
+}
+</style>
+{% endblock %}

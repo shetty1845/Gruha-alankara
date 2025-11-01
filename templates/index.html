@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Gruha Alankara{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="hero-content animate-fade-in">
+        <h1 class="hero-title">Transform Your Space with AI</h1>
+        <p class="hero-subtitle">Personalized interior designs powered by intelligent agents</p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('analyze') }}" class="btn btn-primary">Start Designing</a>
+            <a href="#features" class="btn btn-secondary">Learn More</a>
+        </div>
+    </div>
+</div>
+
+<section id="features" class="features-section">
+    <h2 class="section-title">Intelligent Design Tools</h2>
+    
+    <div class="cards-grid">
+        <div class="feature-card animate-slide-up">
+            <div class="card-icon">
+                <i class="fas fa-camera"></i>
+            </div>
+            <h3 class="card-title">Room Analyzer</h3>
+            <p class="card-description">Upload a photo and our AI extracts dimensions, lighting, and structural features automatically.</p>
+            <div class="card-footer">
+                <a href="{{ url_for('analyze') }}" class="card-link">Try Now <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+
+        <div class="feature-card animate-slide-up" style="animation-delay: 0.1s;">
+            <div class="card-icon">
+                <i class="fas fa-palette"></i>
+            </div>
+            <h3 class="card-title">Style Suggester</h3>
+            <p class="card-description">Get personalized style recommendations based on your preferences and current design trends.</p>
+            <div class="card-footer">
+                <a href="{{ url_for('design_view') }}" class="card-link">Explore Styles <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+
+        <div class="feature-card animate-slide-up" style="animation-delay: 0.2s;">
+            <div class="card-icon">
+                <i class="fas fa-cube"></i>
+            </div>
+            <h3 class="card-title">3D Visualization</h3>
+            <p class="card-description">Preview your room in realistic 3D and AR before making any changes or purchases.</p>
+            <div class="card-footer">
+                <a href="{{ url_for('ar_viewer') }}" class="card-link">View Demo <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+
+        <div class="feature-card animate-slide-up" style="animation-delay: 0.3s;">
+            <div class="card-icon">
+                <i class="fas fa-couch"></i>
+            </div>
+            <h3 class="card-title">Furniture Optimizer</h3>
+            <p class="card-description">Optimal furniture placement suggestions for maximum space efficiency and aesthetics.</p>
+            <div class="card-footer">
+                <a href="{{ url_for('design_view') }}" class="card-link">Optimize <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+
+        <div class="feature-card animate-slide-up" style="animation-delay: 0.4s;">
+            <div class="card-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <h3 class="card-title">Budget Planner</h3>
+            <p class="card-description">Smart budget allocation across furniture, decor, and materials with savings tips.</p>
+            <div class="card-footer">
+                <a href="{{ url_for('design_view') }}" class="card-link">Plan Budget <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+
+        <div class="feature-card animate-slide-up" style="animation-delay: 0.5s;">
+            <div class="card-icon">
+                <i class="fas fa-video"></i>
+            </div>
+            <h3 class="card-title">Live AR Camera</h3>
+            <p class="card-description">Place furniture in real-time using your device camera with instant AR visualization.</p>
+            <div class="card-footer">
+                <a href="{{ url_for('live_ar_camera') }}" class="card-link">Try AR <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="styles-section">
+    <h2 class="section-title">Popular Design Styles</h2>
+    <p class="section-subtitle">Choose your favorite style and let AI create your perfect space</p>
+    
+    <div class="styles-carousel">
+        {% set style_info = {
+            'Modern Minimalist': {
+                'image': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&h=600&fit=crop',
+                'description': 'Clean lines, neutral colors, functional furniture',
+                'icon': 'fa-cube'
+            },
+            'Scandinavian': {
+                'image': 'https://images.unsplash.com/photo-1615529328331-f8917597711f?w=800&h=600&fit=crop',
+                'description': 'Bright, airy spaces with natural materials',
+                'icon': 'fa-snowflake'
+            },
+            'Industrial': {
+                'image': 'https://images.unsplash.com/photo-1556909212-d5b604d0c90d?w=800&h=600&fit=crop',
+                'description': 'Raw, unfinished look with exposed elements',
+                'icon': 'fa-industry'
+            },
+            'Bohemian': {
+                'image': 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=800&h=600&fit=crop',
+                'description': 'Eclectic mix of colors and global influences',
+                'icon': 'fa-feather'
+            },
+            'Contemporary': {
+                'image': 'https://images.unsplash.com/photo-1600210492493-0946911123ea?w=800&h=600&fit=crop',
+                'description': 'Current trends with bold accents',
+                'icon': 'fa-star'
+            },
+            'Traditional': {
+                'image': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=800&h=600&fit=crop',
+                'description': 'Classic elegance with rich woods',
+                'icon': 'fa-crown'
+            },
+            'Mid-Century Modern': {
+                'image': 'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?w=800&h=600&fit=crop',
+                'description': 'Retro 1950s-60s aesthetic',
+                'icon': 'fa-circle'
+            },
+            'Farmhouse': {
+                'image': 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&h=600&fit=crop',
+                'description': 'Rustic charm with distressed wood',
+                'icon': 'fa-tractor'
+            }
+        } %}
+
+        {% for style in styles %}
+        <div class="style-card" onclick="selectStyle('{{ style }}')">
+            <div class="style-image-wrapper">
+                <img src="{{ style_info[style]['image'] }}" alt="{{ style }}" class="style-image" loading="lazy">
+                <div class="style-overlay">
+                    <div class="style-icon">
+                        <i class="fas {{ style_info[style]['icon'] }}"></i>
+                    </div>
+                    <h3>{{ style }}</h3>
+                    <p>{{ style_info[style]['description'] }}</p>
+                    <button class="btn btn-primary style-select-btn">
+                        <i class="fas fa-check"></i> Select Style
+                    </button>
+                </div>
+            </div>
+            <div class="style-info">
+                <h4>{{ style }}</h4>
+                <span class="style-badge">Popular</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="cta-section">
+    <div class="cta-content">
+        <h2>Ready to Transform Your Space?</h2>
+        <p>Start your interior design journey with AI-powered tools</p>
+        <div class="cta-buttons">
+            <a href="{{ url_for('analyze') }}" class="btn btn-primary btn-large">
+                <i class="fas fa-camera"></i> Upload Room Photo
+            </a>
+            <a href="{{ url_for('design_view') }}" class="btn btn-secondary btn-large">
+                <i class="fas fa-magic"></i> Start from Scratch
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function selectStyle(styleName) {
+    // Store selected style
+    sessionStorage.setItem('selectedStyle', styleName);
+    
+    // Show notification
+    const notification = document.createElement('div');
+    notification.className = 'style-notification';
+    notification.innerHTML = `
+        <i class="fas fa-check-circle"></i>
+        <span>${styleName} style selected!</span>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.classList.add('show');
+    }, 100);
+    
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => notification.remove(), 300);
+        // Redirect to design studio
+        window.location.href = "{{ url_for('design_view') }}";
+    }, 1500);
+}
+
+// Animate elements on scroll
+const observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -50px 0px'
+};
+
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('animate-visible');
+        }
+    });
+}, observerOptions);
+
+document.querySelectorAll('.animate-slide-up, .style-card').forEach(el => {
+    observer.observe(el);
+});
+
+// Pre-select style from session if available
+const selectedStyle = sessionStorage.getItem('selectedStyle');
+if (selectedStyle) {
+    // Update design studio with selected style
+    console.log('Previously selected style:', selectedStyle);
+}
+</script>
+
+<style>
+/* Styles Section */
+.styles-section {
+    padding: 5rem 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-darker) 100%);
+}
+
+.section-subtitle {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    margin: -1rem 0 3rem;
+}
+
+.styles-carousel {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.style-card {
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    opacity: 0;
+    transform: translateY(30px);
+}
+
+.style-card.animate-visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition: all 0.6s ease;
+}
+
+.style-card:hover {
+    transform: translateY(-10px);
+    box-shadow: var(--shadow-lg), var(--shadow-glow);
+    border-color: var(--primary-color);
+}
+
+.style-image-wrapper {
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+}
+
+.style-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.style-card:hover .style-image {
+    transform: scale(1.1);
+}
+
+.style-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.9) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 2rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.style-card:hover .style-overlay {
+    opacity: 1;
+}
+
+.style-icon {
+    font-size: 3rem;
+    color: white;
+    margin-bottom: 1rem;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+}
+
+.style-overlay h3 {
+    color: white;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+.style-overlay p {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.style-select-btn {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    border: none;
+    padding: 0.75rem 2rem;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.style-select-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+.style-info {
+    padding: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.style-info h4 {
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+.style-badge {
+    background: linear-gradient(135deg, var(--accent-color), var(--secondary-color));
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* CTA Section */
+.cta-section {
+    padding: 6rem 2rem;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    text-align: center;
+}
+
+.cta-content h2 {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.cta-content p {
+    font-size: 1.2rem;
+    color: var(--text-secondary);
+    margin-bottom: 2.5rem;
+}
+
+.cta-buttons {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn-large {
+    padding: 1.25rem 2.5rem;
+    font-size: 1.1rem;
+}
+
+/* Style Notification */
+.style-notification {
+    position: fixed;
+    top: 100px;
+    right: -400px;
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+    color: white;
+    padding: 1.25rem 2rem;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-weight: 600;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    z-index: 10000;
+    transition: right 0.3s ease;
+}
+
+.style-notification.show {
+    right: 20px;
+}
+
+.style-notification i {
+    font-size: 1.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .styles-carousel {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .style-image-wrapper {
+        height: 250px;
+    }
+    
+    .cta-content h2 {
+        font-size: 2rem;
+    }
+    
+    .cta-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .btn-large {
+        width: 100%;
+        max-width: 300px;
+    }
+}
+
+@media (max-width: 480px) {
+    .styles-carousel {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

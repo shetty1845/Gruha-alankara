@@ -1,0 +1,1233 @@
+{% extends "base.html" %}
+
+{% block title %}Design Studio - Gruha Alankara{% endblock %}
+
+{% block content %}
+<div class="design-container">
+    <div class="design-header">
+        <h1 class="page-title">Design Studio</h1>
+        <p class="page-subtitle">Create your perfect interior with AI assistance</p>
+    </div>
+
+    <div class="design-workspace">
+        <div class="design-sidebar">
+            <div class="sidebar-card">
+                <h3><i class="fas fa-sliders-h"></i> Design Preferences</h3>
+                
+                <div class="form-group">
+                    <label>Style Theme</label>
+                    <select id="styleSelect" class="form-control">
+                        <option value="Modern Minimalist">Modern Minimalist</option>
+                        <option value="Scandinavian">Scandinavian</option>
+                        <option value="Industrial">Industrial</option>
+                        <option value="Bohemian">Bohemian</option>
+                        <option value="Contemporary">Contemporary</option>
+                        <option value="Traditional">Traditional</option>
+                        <option value="Mid-Century Modern">Mid-Century Modern</option>
+                        <option value="Farmhouse">Farmhouse</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Budget ($)</label>
+                    <input type="number" id="budgetInput" class="form-control" 
+                           value="5000" min="500" max="50000" step="100">
+                    <div class="budget-slider">
+                        <input type="range" id="budgetSlider" 
+                               min="500" max="50000" value="5000" step="100">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Room Type</label>
+                    <select id="roomTypeSelect" class="form-control">
+                        <option value="living room">Living Room</option>
+                        <option value="bedroom">Bedroom</option>
+                        <option value="kitchen">Kitchen</option>
+                        <option value="dining room">Dining Room</option>
+                        <option value="office">Home Office</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary btn-block" onclick="generateDesign()">
+                    <i class="fas fa-magic"></i> Generate Design
+                </button>
+            </div>
+
+            <div class="sidebar-card">
+                <h3><i class="fas fa-info-circle"></i> Quick Tips</h3>
+                <ul class="tips-list">
+                    <li>Upload your room photo first for best results</li>
+                    <li>Adjust budget to see different options</li>
+                    <li>Save your favorite designs to catalog</li>
+                    <li>Try different styles to compare</li>
+                    <li>View designs in AR on your mobile device</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-card ai-status-card">
+                <h3><i class="fas fa-robot"></i> AI Status</h3>
+                <div class="ai-indicator">
+                    <div class="ai-pulse"></div>
+                    <p id="aiStatusText">AI Ready</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="design-main">
+            <div class="design-tabs">
+                <button class="tab-btn active" onclick="showTab('overview', event)">
+                    <i class="fas fa-eye"></i> Overview
+                </button>
+                <button class="tab-btn" onclick="showTab('furniture', event)">
+                    <i class="fas fa-couch"></i> Furniture
+                </button>
+                <button class="tab-btn" onclick="showTab('budget', event)">
+                    <i class="fas fa-dollar-sign"></i> Budget
+                </button>
+                <button class="tab-btn" onclick="showTab('visualization', event)">
+                    <i class="fas fa-cube"></i> 3D View
+                </button>
+            </div>
+
+            <div class="tab-content active" id="overview-tab">
+                <div class="design-cards">
+                    <div class="info-card" id="styleInfo">
+                        <h3><i class="fas fa-palette"></i> Style Suggestions</h3>
+                        <p class="placeholder-text">Generate a design to see style recommendations</p>
+                    </div>
+
+                    <div class="info-card" id="colorsInfo">
+                        <h3><i class="fas fa-paint-brush"></i> Color Palette</h3>
+                        <p class="placeholder-text">Generate a design to see color suggestions</p>
+                    </div>
+
+                    <div class="info-card" id="materialsInfo">
+                        <h3><i class="fas fa-cube"></i> Materials & Textures</h3>
+                        <p class="placeholder-text">Generate a design to see material recommendations</p>
+                    </div>
+                </div>
+
+                <!-- AI Narrative Section -->
+                <div class="ai-narrative-card" id="aiNarrativeCard" style="display: none;">
+                    <div class="narrative-header">
+                        <i class="fas fa-sparkles"></i>
+                        <h3>AI Design Story</h3>
+                    </div>
+                    <p id="aiNarrativeText"></p>
+                </div>
+
+                <!-- AI Generated Image Display -->
+                <div class="styled-image-card" id="styledImageCard" style="display: none;">
+                    <div class="styled-image-header">
+                        <i class="fas fa-image"></i>
+                        <h3>AI Generated Design</h3>
+                    </div>
+                    <div class="styled-image-container">
+                        <img id="styledImagePreview" src="" alt="AI Generated Design">
+                        <div class="image-overlay">
+                            <button class="btn btn-primary" onclick="viewFullImage()">
+                                <i class="fas fa-expand"></i> View Full Size
+                            </button>
+                        </div>
+                    </div>
+                    <p class="image-caption" id="imageCaption"></p>
+                </div>
+            </div>
+
+            <div class="tab-content" id="furniture-tab">
+                <div class="furniture-layout" id="furnitureLayout">
+                    <p class="placeholder-text">Generate a design to see furniture placement recommendations</p>
+                </div>
+            </div>
+
+            <div class="tab-content" id="budget-tab">
+                <div class="budget-breakdown" id="budgetBreakdown">
+                    <p class="placeholder-text">Generate a design to see budget allocation</p>
+                </div>
+            </div>
+
+            <div class="tab-content" id="visualization-tab">
+                <div class="visualization-area">
+                    <div class="placeholder-viz" id="placeholderViz">
+                        <i class="fas fa-cube"></i>
+                        <p>3D visualization and AR experiences</p>
+                        <small>Generate a design first</small>
+                    </div>
+                    
+                    <div class="viz-options" id="vizOptions" style="display: none;">
+                        <div class="viz-option-card" onclick="openLiveAR()">
+                            <div class="viz-icon">
+                                <i class="fas fa-video"></i>
+                            </div>
+                            <h4>Live AR Camera</h4>
+                            <p>Place furniture in real-time using your camera</p>
+                            <span class="badge-new">Recommended</span>
+                        </div>
+
+                        <div class="viz-option-card" onclick="openModelViewer()">
+                            <div class="viz-icon">
+                                <i class="fas fa-cube"></i>
+                            </div>
+                            <h4>3D Model Viewer</h4>
+                            <p>View furniture in 3D and place in AR</p>
+                            <span class="badge-popular">Popular</span>
+                        </div>
+
+                        <div class="viz-option-card" onclick="view360Preview()">
+                            <div class="viz-icon">
+                                <i class="fas fa-sync-alt"></i>
+                            </div>
+                            <h4>360° Preview</h4>
+                            <p>Interactive room panorama view</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="design-actions" id="designActions" style="display: none;">
+                <button class="btn btn-success" onclick="saveDesign()">
+                    <i class="fas fa-save"></i> Save to Catalog
+                </button>
+                
+                <button class="btn btn-primary ar-btn" onclick="openLiveAR()">
+                    <i class="fas fa-video"></i> Live AR Camera
+                    <span class="ar-badge">New</span>
+                </button>
+
+                <button class="btn btn-primary" onclick="openModelViewer()">
+                    <i class="fas fa-cube"></i> 3D Viewer
+                </button>
+                
+                <button class="btn btn-secondary" onclick="exportDesign()">
+                    <i class="fas fa-download"></i> Export PDF
+                </button>
+                
+                <button class="btn btn-secondary" onclick="shareDesign()">
+                    <i class="fas fa-share"></i> Share
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="spinner"></div>
+        <p id="loadingText">Creating your perfect design...</p>
+        <div class="loading-steps">
+            <div class="step" id="step1"><i class="fas fa-check-circle"></i> Analyzing preferences</div>
+            <div class="step" id="step2"><i class="fas fa-circle"></i> Generating AI suggestions</div>
+            <div class="step" id="step3"><i class="fas fa-circle"></i> Creating styled image</div>
+            <div class="step" id="step4"><i class="fas fa-circle"></i> Optimizing layout</div>
+            <div class="step" id="step5"><i class="fas fa-circle"></i> Creating budget plan</div>
+        </div>
+    </div>
+
+    <!-- Full Image Modal -->
+    <div class="image-modal" id="imageModal" style="display: none;" onclick="closeImageModal()">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeImageModal()">
+                <i class="fas fa-times"></i>
+            </button>
+            <img id="modalImage" src="" alt="Full size design">
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentDesign = null;
+
+// Budget slider sync
+const budgetInput = document.getElementById('budgetInput');
+const budgetSlider = document.getElementById('budgetSlider');
+
+budgetInput.addEventListener('input', () => {
+    budgetSlider.value = budgetInput.value;
+});
+
+budgetSlider.addEventListener('input', () => {
+    budgetInput.value = budgetSlider.value;
+});
+
+function showTab(tabName, event) {
+    if (event) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        event.target.classList.add('active');
+        document.getElementById(tabName + '-tab').classList.add('active');
+    }
+}
+
+function updateLoadingStep(stepNumber) {
+    const steps = document.querySelectorAll('.loading-steps .step');
+    steps.forEach((step, index) => {
+        if (index < stepNumber) {
+            step.querySelector('i').className = 'fas fa-check-circle';
+            step.style.color = 'var(--success-color)';
+        } else if (index === stepNumber) {
+            step.querySelector('i').className = 'fas fa-spinner fa-spin';
+            step.style.color = 'var(--primary-color)';
+        }
+    });
+}
+
+async function generateDesign() {
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    loadingOverlay.style.display = 'flex';
+    
+    document.getElementById('aiStatusText').textContent = 'AI Processing...';
+    document.querySelector('.ai-pulse').classList.add('active');
+
+    updateLoadingStep(0);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    
+    updateLoadingStep(1);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    const analysisData = sessionStorage.getItem('analysisData');
+    let designData = {
+        style: document.getElementById('styleSelect').value,
+        budget: parseFloat(document.getElementById('budgetInput').value),
+        room_type: document.getElementById('roomTypeSelect').value
+    };
+
+    if (analysisData) {
+        try {
+            const parsed = JSON.parse(analysisData);
+            designData.image_path = parsed.image_path;
+            designData.dimensions = parsed.analysis.dimensions;
+        } catch (e) {
+            console.warn('Could not parse analysis data:', e);
+        }
+    } else {
+        designData.dimensions = {
+            width: 12,
+            length: 15,
+            height: 9,
+            unit: 'feet'
+        };
+    }
+
+    updateLoadingStep(2);
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    
+    updateLoadingStep(3);
+
+    try {
+        const response = await fetch('/design', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(designData)
+        });
+
+        updateLoadingStep(4);
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const data = await response.json();
+        
+        if (data.success) {
+            currentDesign = data.design;
+            sessionStorage.setItem('currentDesign', JSON.stringify(data.design));
+            
+            displayDesign(data.design);
+            document.getElementById('designActions').style.display = 'flex';
+            document.getElementById('placeholderViz').style.display = 'none';
+            document.getElementById('vizOptions').style.display = 'grid';
+            
+            document.getElementById('aiStatusText').textContent = 'AI Design Complete ✓';
+            document.querySelector('.ai-pulse').classList.remove('active');
+            
+            showNotification('✨ Design generated successfully!', 'success');
+        } else {
+            throw new Error(data.error || 'Unknown error');
+        }
+    } catch (error) {
+        console.error('Error generating design:', error);
+        showNotification('❌ Error generating design: ' + error.message, 'error');
+        
+        document.getElementById('aiStatusText').textContent = 'AI Ready';
+        document.querySelector('.ai-pulse').classList.remove('active');
+    } finally {
+        loadingOverlay.style.display = 'none';
+    }
+}
+
+function displayDesign(design) {
+    console.log('Displaying design:', design);
+    
+    if (!design || !design.style_suggestions) {
+        console.error('Invalid design data:', design);
+        showNotification('Design data is incomplete. Please try again.', 'error');
+        return;
+    }
+
+    // Display style suggestions
+    const styleSuggestions = design.style_suggestions.primary_style || {
+        name: 'Default Style',
+        description: 'No description available',
+        color_palette: ['#FFFFFF', '#000000'],
+        recommended_furniture: [],
+        materials: [],
+        decor_ideas: []
+    };
+    
+    let styleHTML = `
+        <h4>${styleSuggestions.name || 'Default Style'}</h4>
+        <p>${styleSuggestions.description || 'No description'}</p>
+        <div class="color-palette">
+            ${(styleSuggestions.color_palette || []).map(color => 
+                `<div class="color-swatch" style="background-color: ${color}" title="${color}"></div>`
+            ).join('')}
+        </div>
+        <div class="recommendations">
+            <h5>Recommended Furniture:</h5>
+            <ul>
+                ${(styleSuggestions.recommended_furniture || []).map(item => `<li>${item}</li>`).join('') || '<li>No recommendations</li>'}
+            </ul>
+        </div>
+    `;
+    document.getElementById('styleInfo').innerHTML = '<h3><i class="fas fa-palette"></i> Style Suggestions</h3>' + styleHTML;
+
+    // Display colors
+    let colorsHTML = `
+        <div class="color-grid">
+            ${(styleSuggestions.color_palette || ['#FFFFFF']).map(color => `
+                <div class="color-card">
+                    <div class="color-swatch-large" style="background-color: ${color}"></div>
+                    <p>${color}</p>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    document.getElementById('colorsInfo').innerHTML = '<h3><i class="fas fa-paint-brush"></i> Color Palette</h3>' + colorsHTML;
+
+    // Display materials
+    let materialsHTML = `
+        <ul class="materials-list">
+            ${(styleSuggestions.materials || []).map(material => `<li><i class="fas fa-check"></i> ${material}</li>`).join('') || '<li>No materials specified</li>'}
+        </ul>
+    `;
+    document.getElementById('materialsInfo').innerHTML = '<h3><i class="fas fa-cube"></i> Materials & Textures</h3>' + materialsHTML;
+
+    // Display AI narrative
+    if (design.ai_narrative) {
+        document.getElementById('aiNarrativeCard').style.display = 'block';
+        document.getElementById('aiNarrativeText').textContent = design.ai_narrative;
+    }
+
+    // Display AI generated styled image
+    if (design.styled_image && design.styled_image.image_url) {
+        const styledImageCard = document.getElementById('styledImageCard');
+        const styledImagePreview = document.getElementById('styledImagePreview');
+        const imageCaption = document.getElementById('imageCaption');
+        
+        styledImageCard.style.display = 'block';
+        styledImagePreview.src = design.styled_image.image_url;
+        
+        let caption = `${design.styled_image.style} style for ${design.styled_image.room_type}`;
+        if (design.styled_image.simulated) {
+            caption += ' (Preview mode - Add API key for AI generation)';
+        }
+        imageCaption.textContent = caption;
+    }
+
+    // Display furniture layout with proper icons
+    const furniturePlan = design.furniture_plan || { furniture_list: [], layout_tips: [], space_utilization: {} };
+    
+    // Furniture icon mapping
+    const furnitureIcons = {
+        'sofa': 'fa-couch',
+        'loveseat': 'fa-loveseat',
+        'armchair': 'fa-chair',
+        'coffee table': 'fa-table',
+        'table': 'fa-table',
+        'tv stand': 'fa-tv',
+        'bed_queen': 'fa-bed',
+        'bed_king': 'fa-bed',
+        'nightstand': 'fa-lamp',
+        'dresser': 'fa-th-large',
+        'desk': 'fa-desktop',
+        'bookshelf': 'fa-book',
+        'floor lamp': 'fa-lightbulb',
+        'side table': 'fa-grip-horizontal',
+        'dining table': 'fa-utensils',
+        'cabinet': 'fa-archive',
+        'shelf': 'fa-bars',
+        'plant': 'fa-leaf'
+    };
+
+    // Furniture colors for visual variety
+    const furnitureColors = {
+        'sofa': '#8B4513',
+        'loveseat': '#A0522D',
+        'armchair': '#D2691E',
+        'coffee table': '#DEB887',
+        'table': '#DEB887',
+        'tv stand': '#696969',
+        'bed_queen': '#CD853F',
+        'bed_king': '#CD853F',
+        'nightstand': '#F4A460',
+        'dresser': '#8B7355',
+        'desk': '#C19A6B',
+        'bookshelf': '#8B4513',
+        'floor lamp': '#FFD700',
+        'side table': '#DEB887',
+        'dining table': '#8B4513',
+        'cabinet': '#654321',
+        'shelf': '#A0522D',
+        'plant': '#228B22'
+    };
+
+    let furnitureHTML = `
+        <div class="furniture-grid">
+            ${(furniturePlan.furniture_list || []).map(item => {
+                const furnitureType = (item.type || 'furniture').toLowerCase();
+                const icon = furnitureIcons[furnitureType] || 'fa-couch';
+                const color = furnitureColors[furnitureType] || '#8B4513';
+                const priorityClass = (item.priority || 'medium').toLowerCase();
+                
+                return `
+                    <div class="furniture-item" style="--item-color: ${color}">
+                        <div class="furniture-icon-wrapper">
+                            <i class="fas ${icon}"></i>
+                        </div>
+                        <h4>${item.type || 'Furniture'}</h4>
+                        <p class="furniture-qty">Quantity: ${item.quantity || 1}</p>
+                        <span class="priority priority-${priorityClass}">${item.priority || 'Medium'}</span>
+                    </div>
+                `;
+            }).join('') || '<p class="placeholder-text">No furniture recommendations</p>'}
+        </div>
+        <div class="layout-tips">
+            <h4><i class="fas fa-lightbulb"></i> Layout Tips:</h4>
+            <ul>
+                ${(furniturePlan.layout_tips || []).map(tip => `<li>${tip}</li>`).join('') || '<li>No tips available</li>'}
+            </ul>
+        </div>
+        <div class="space-usage">
+            <h4><i class="fas fa-chart-area"></i> Space Utilization</h4>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: ${(furniturePlan.space_utilization || {}).usage_percentage || 0}%"></div>
+            </div>
+            <p class="space-stats">
+                <span class="stat-value">${(furniturePlan.space_utilization || {}).usage_percentage || 0}%</span> 
+                <span class="stat-label">- ${(furniturePlan.space_utilization || {}).status || 'Unknown'}</span>
+            </p>
+            <div class="space-details">
+                <div class="space-metric">
+                    <i class="fas fa-expand"></i>
+                    <span>Total: ${(furniturePlan.space_utilization || {}).total_area || 0} sq ft</span>
+                </div>
+                <div class="space-metric">
+                    <i class="fas fa-cube"></i>
+                    <span>Furniture: ${(furniturePlan.space_utilization || {}).furniture_area || 0} sq ft</span>
+                </div>
+            </div>
+        </div>
+    `;
+    document.getElementById('furnitureLayout').innerHTML = furnitureHTML;
+
+    // Display budget breakdown
+    const budgetPlan = design.budget_plan || { allocation: {}, recommendations: [], savings_tips: [] };
+    let budgetHTML = `
+        <div class="budget-chart">
+            ${Object.entries(budgetPlan.allocation || {}).map(([category, data]) => `
+                <div class="budget-item">
+                    <div class="budget-header">
+                        <span class="category-name">${category}</span>
+                        <span class="category-amount">$${(data.amount || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="budget-bar">
+                        <div class="budget-fill" style="width: ${data.percentage || 0}%; background: linear-gradient(90deg, #667eea ${data.percentage || 0}%, #764ba2 100%)"></div>
+                    </div>
+                    <span class="percentage">${data.percentage || 0}%</span>
+                </div>
+            `).join('') || '<p class="placeholder-text">No budget allocation available</p>'}
+        </div>
+        <div class="budget-recommendations">
+            <h4>Recommended Items:</h4>
+            ${(budgetPlan.recommendations || []).map(category => `
+                <div class="recommendation-category">
+                    <h5>${category.category || 'Category'}</h5>
+                    ${(category.items || []).map(item => `
+                        <div class="recommendation-item">
+                            <span class="item-name">${item.item || 'Item'}</span>
+                            <span class="item-price">${item.price_range || 'N/A'}</span>
+                            <span class="item-priority priority-${(item.priority || 'medium').toLowerCase()}">${item.priority || 'Medium'}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('') || '<p class="placeholder-text">No recommendations available</p>'}
+        </div>
+        <div class="savings-tips">
+            <h4>💰 Savings Tips:</h4>
+            <ul>
+                ${(budgetPlan.savings_tips || []).slice(0, 5).map(tip => `<li>${tip}</li>`).join('') || '<li>No tips available</li>'}
+            </ul>
+        </div>
+    `;
+    document.getElementById('budgetBreakdown').innerHTML = budgetHTML;
+}
+
+function openLiveAR() {
+    if (!currentDesign) {
+        showNotification('Please generate a design first', 'error');
+        return;
+    }
+    window.location.href = "{{ url_for('live_ar_camera') }}";
+}
+
+function openModelViewer() {
+    if (!currentDesign) {
+        showNotification('Please generate a design first', 'error');
+        return;
+    }
+    window.location.href = "{{ url_for('ar_viewer') }}";
+}
+
+function view360Preview() {
+    showNotification('360° preview coming soon!', 'info');
+}
+
+function viewFullImage() {
+    const img = document.getElementById('styledImagePreview');
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    
+    modalImg.src = img.src;
+    modal.style.display = 'flex';
+}
+
+function closeImageModal() {
+    document.getElementById('imageModal').style.display = 'none';
+}
+
+async function saveDesign() {
+    if (!currentDesign) {
+        showNotification('No design to save. Please generate a design first.', 'error');
+        return;
+    }
+
+    const title = prompt('Enter a name for this design:');
+    if (!title) return;
+
+    const saveData = {
+        title: title,
+        room_type: document.getElementById('roomTypeSelect').value,
+        style: document.getElementById('styleSelect').value,
+        budget: parseFloat(document.getElementById('budgetInput').value),
+        design_data: currentDesign
+    };
+
+    try {
+        const response = await fetch('/save-design', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(saveData)
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+            showNotification('✅ Design saved successfully!', 'success');
+        } else {
+            showNotification('Failed to save design: ' + (data.error || 'Unknown error'), 'error');
+        }
+    } catch (error) {
+        console.error('Error saving design:', error);
+        showNotification('Error saving design: ' + error.message, 'error');
+    }
+}
+
+function exportDesign() {
+    showNotification('📄 PDF export functionality coming soon!', 'info');
+}
+
+function shareDesign() {
+    if (navigator.share && currentDesign) {
+        navigator.share({
+            title: 'My Interior Design',
+            text: 'Check out my AI-generated interior design from Gruha Alankara!',
+            url: window.location.href
+        }).catch(err => console.log('Error sharing:', err));
+    } else {
+        showNotification('🔗 Share functionality coming soon!', 'info');
+    }
+}
+
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    Object.assign(notification.style, {
+        position: 'fixed',
+        top: '100px',
+        right: '20px',
+        padding: '1rem 1.5rem',
+        borderRadius: '12px',
+        background: type === 'success' ? 'linear-gradient(135deg, #4ade80, #22c55e)' :
+                   type === 'error' ? 'linear-gradient(135deg, #ef4444, #dc2626)' :
+                   'linear-gradient(135deg, #667eea, #764ba2)',
+        color: 'white',
+        fontWeight: '600',
+        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
+        zIndex: '10000',
+        animation: 'slideInRight 0.3s ease',
+        maxWidth: '400px'
+    });
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOutRight 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+// Enhanced CSS Styles
+const style = document.createElement('style');
+style.textContent = `
+@keyframes slideInRight {
+    from { transform: translateX(400px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOutRight {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(400px); opacity: 0; }
+}
+
+.ai-status-card {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+}
+
+.ai-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+}
+
+.ai-pulse {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--success-color);
+    position: relative;
+}
+
+.ai-pulse.active {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+    50% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); }
+}
+
+.ai-narrative-card, .styled-image-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+    margin-top: 2rem;
+}
+
+.narrative-header, .styled-image-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.narrative-header i, .styled-image-header i {
+    color: var(--accent-color);
+    font-size: 1.5rem;
+}
+
+.narrative-header h3, .styled-image-header h3 {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.styled-image-container {
+    position: relative;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.styled-image-container img {
+    width: 100%;
+    border-radius: var(--border-radius);
+}
+
+.image-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.styled-image-container:hover .image-overlay {
+    opacity: 1;
+}
+
+.image-caption {
+    margin-top: 1rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+/* Enhanced Furniture Grid Styles */
+.furniture-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.furniture-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.furniture-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--item-color), var(--primary-color));
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.furniture-item:hover {
+    transform: translateY(-5px);
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow-md);
+}
+
+.furniture-item:hover::before {
+    transform: scaleX(1);
+}
+
+.furniture-icon-wrapper {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 1rem;
+    background: linear-gradient(135deg, var(--item-color), rgba(102, 126, 234, 0.3));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.furniture-icon-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--item-color), transparent);
+    opacity: 0.2;
+    z-index: -1;
+}
+
+.furniture-item:hover .furniture-icon-wrapper {
+    transform: scale(1.1) rotate(5deg);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.furniture-icon-wrapper i {
+    font-size: 2rem;
+    color: white;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.furniture-item h4 {
+    color: var(--text-primary);
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.furniture-qty {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin: 0.5rem 0;
+}
+
+.priority {
+    display: inline-block;
+    padding: 0.3rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.priority-high {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.priority-medium {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1a1a2e;
+    box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3);
+}
+
+.priority-low {
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+    color: white;
+    box-shadow: 0 2px 8px rgba(74, 222, 128, 0.3);
+}
+
+/* Enhanced Layout Tips */
+.layout-tips {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.layout-tips h4 {
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.layout-tips h4 i {
+    color: var(--warning-color);
+}
+
+.layout-tips ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.layout-tips li {
+    padding: 0.75rem 0;
+    color: var(--text-secondary);
+    padding-left: 2rem;
+    position: relative;
+    border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+}
+
+.layout-tips li:last-child {
+    border-bottom: none;
+}
+
+.layout-tips li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--primary-color);
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+/* Enhanced Space Usage */
+.space-usage {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+}
+
+.space-usage h4 {
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.space-usage h4 i {
+    color: var(--success-color);
+}
+
+.progress-bar {
+    width: 100%;
+    height: 16px;
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 1rem 0;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    border-radius: 10px;
+    transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.3) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.space-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.stat-label {
+    color: var(--text-secondary);
+    font-size: 1rem;
+}
+
+.space-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.space-metric {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.space-metric:hover {
+    background: rgba(102, 126, 234, 0.1);
+    transform: translateY(-2px);
+}
+
+.space-metric i {
+    font-size: 1.5rem;
+    color: var(--primary-color);
+}
+
+.space-metric span {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.viz-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    padding: 2rem;
+}
+
+.viz-option-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    text-align: center;
+}
+
+.viz-option-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow-lg);
+}
+
+.viz-icon {
+    font-size: 3rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+.viz-option-card h4 {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.viz-option-card p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.badge-new, .badge-popular {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-new {
+    background: var(--accent-color);
+    color: white;
+}
+
+.badge-popular {
+    background: var(--warning-color);
+    color: white;
+}
+
+.ar-btn {
+    position: relative;
+    overflow: visible !important;
+}
+
+.ar-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--accent-color);
+    color: white;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 12px;
+    font-weight: 700;
+}
+
+.loading-steps {
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.loading-steps .step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.loading-steps .step i {
+    width: 20px;
+}
+
+.image-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 2rem;
+}
+
+.modal-content {
+    position: relative;
+    max-width: 90%;
+    max-height: 90%;
+}
+
+.modal-content img {
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: var(--border-radius);
+}
+
+.modal-close {
+    position: absolute;
+    top: -50px;
+    right: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.5rem;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .furniture-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 1rem;
+    }
+    
+    .furniture-icon-wrapper {
+        width: 60px;
+        height: 60px;
+    }
+    
+    .furniture-icon-wrapper i {
+        font-size: 1.5rem;
+    }
+    
+    .furniture-item h4 {
+        font-size: 1rem;
+    }
+}
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

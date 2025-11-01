@@ -1,0 +1,719 @@
+{% extends "base.html" %}
+
+{% block title %}Live AR Camera - Gruha Alankara{% endblock %}
+
+{% block content %}
+<div class="live-ar-container">
+    <!-- Camera Feed Background -->
+    <div id="arCameraView">
+        <video id="cameraFeed" autoplay playsinline></video>
+        <canvas id="arCanvas"></canvas>
+    </div>
+
+    <!-- AR Overlay UI -->
+    <div class="ar-overlay-ui">
+        <!-- Top Bar -->
+        <div class="ar-top-bar">
+            <button class="ar-icon-btn" onclick="closeLiveAR()">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="ar-title">
+                <i class="fas fa-camera"></i>
+                <span>Live AR View</span>
+            </div>
+            <button class="ar-icon-btn" onclick="captureARPhoto()">
+                <i class="fas fa-camera-retro"></i>
+            </button>
+        </div>
+
+        <!-- Center Reticle -->
+        <div class="ar-reticle" id="arReticle">
+            <div class="reticle-ring"></div>
+            <div class="reticle-dot"></div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="ar-bottom-controls">
+            <!-- Furniture Carousel -->
+            <div class="furniture-carousel-ar" id="furnitureCarouselAR">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="ar-action-buttons">
+                <button class="ar-primary-btn" id="placeFurnitureBtn" onclick="placeFurniture()">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Place Furniture</span>
+                </button>
+                <button class="ar-secondary-btn" onclick="clearAllFurniture()">
+                    <i class="fas fa-trash"></i>
+                    <span>Clear All</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Instructions Popup -->
+        <div class="ar-instructions-popup" id="arInstructions">
+            <div class="instruction-content">
+                <h3>How to use Live AR</h3>
+                <ol>
+                    <li><i class="fas fa-mobile-alt"></i> Point camera at floor or wall</li>
+                    <li><i class="fas fa-hand-pointer"></i> Select furniture from bottom carousel</li>
+                    <li><i class="fas fa-crosshairs"></i> Aim reticle where you want to place</li>
+                    <li><i class="fas fa-plus"></i> Tap "Place Furniture" button</li>
+                    <li><i class="fas fa-arrows-alt"></i> Move around to view from different angles</li>
+                </ol>
+                <button class="btn btn-primary" onclick="closeInstructions()">Got it!</button>
+            </div>
+        </div>
+
+        <!-- Surface Detection Indicator -->
+        <div class="surface-indicator" id="surfaceIndicator">
+            <div class="indicator-dot"></div>
+            <span>Detecting surfaces...</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+// ==========================================
+// Live Camera AR System
+// ==========================================
+
+class LiveCameraAR {
+    constructor() {
+        this.video = document.getElementById('cameraFeed');
+        this.canvas = document.getElementById('arCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        
+        // Three.js setup for 3D furniture
+        this.scene = new THREE.Scene();
+        this.camera = null;
+        this.renderer = null;
+        this.placedFurniture = [];
+        this.selectedFurniture = null;
+        
+        // Surface detection
+        this.surfaceDetected = false;
+        this.surfaceY = 0;
+        
+        this.init();
+    }
+    
+    async init() {
+        console.log('🎥 Initializing Live Camera AR...');
+        
+        try {
+            // Request camera access
+            await this.setupCamera();
+            
+            // Setup Three.js renderer
+            this.setupThreeJS();
+            
+            // Load furniture models
+            this.loadFurnitureModels();
+            
+            // Start AR loop
+            this.startARLoop();
+            
+            console.log('✓ Live AR initialized successfully');
+            
+            // Show instructions
+            setTimeout(() => {
+                document.getElementById('arInstructions').style.display = 'flex';
+            }, 500);
+            
+        } catch (error) {
+            console.error('Error initializing AR:', error);
+            this.showError('Camera access denied or not available');
+        }
+    }
+    
+    async setupCamera() {
+        console.log('📹 Requesting camera access...');
+        
+        const constraints = {
+            video: {
+                facingMode: 'environment', // Use back camera
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            this.video.srcObject = stream;
+            
+            // Wait for video to be ready
+            await new Promise((resolve) => {
+                this.video.onloadedmetadata = () => {
+                    this.video.play();
+                    resolve();
+                };
+            });
+            
+            // Set canvas size to match video
+            this.canvas.width = this.video.videoWidth;
+            this.canvas.height = this.video.videoHeight;
+            
+            console.log('✓ Camera access granted');
+            document.getElementById('surfaceIndicator').style.display = 'none';
+            
+        } catch (error) {
+            throw new Error('Could not access camera: ' + error.message);
+        }
+    }
+    
+    setupThreeJS() {
+        // Create camera matching video feed perspective
+        this.camera = new THREE.PerspectiveCamera(
+            75,
+            this.canvas.width / this.canvas.height,
+            0.1,
+            1000
+        );
+        this.camera.position.z = 5;
+        
+        // Create renderer
+        this.renderer = new THREE.WebGLRenderer({
+            canvas: this.canvas,
+            alpha: true
+        });
+        this.renderer.setSize(this.canvas.width, this.canvas.height);
+        this.renderer.setClearColor(0x000000, 0);
+        
+        // Add lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        this.scene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 5);
+        directionalLight.castShadow = true;
+        this.scene.add(directionalLight);
+        
+        console.log('✓ Three.js setup complete');
+    }
+    
+    loadFurnitureModels() {
+        const furnitureData = [
+            { name: 'Sofa', color: 0x8B4513, size: [2, 0.8, 1], icon: 'couch' },
+            { name: 'Chair', color: 0xA0522D, size: [0.8, 0.8, 0.8], icon: 'chair' },
+            { name: 'Table', color: 0xDEB887, size: [1.5, 0.1, 1.5], icon: 'table' },
+            { name: 'Lamp', color: 0xFFD700, size: [0.3, 1.2, 0.3], icon: 'lightbulb' },
+            { name: 'Plant', color: 0x228B22, size: [0.4, 0.8, 0.4], icon: 'leaf' },
+            { name: 'Cabinet', color: 0x8B4513, size: [1.2, 1.8, 0.5], icon: 'box' }
+        ];
+        
+        const carousel = document.getElementById('furnitureCarouselAR');
+        
+        furnitureData.forEach((furniture, index) => {
+            const item = document.createElement('div');
+            item.className = 'furniture-item-ar';
+            if (index === 0) item.classList.add('selected');
+            
+            item.innerHTML = `
+                <i class="fas fa-${furniture.icon}"></i>
+                <span>${furniture.name}</span>
+            `;
+            
+            item.onclick = () => this.selectFurniture(furniture, item);
+            carousel.appendChild(item);
+            
+            // Select first by default
+            if (index === 0) {
+                this.selectedFurniture = furniture;
+            }
+        });
+    }
+    
+    selectFurniture(furniture, element) {
+        document.querySelectorAll('.furniture-item-ar').forEach(el => {
+            el.classList.remove('selected');
+        });
+        element.classList.add('selected');
+        this.selectedFurniture = furniture;
+        console.log('Selected:', furniture.name);
+    }
+    
+    startARLoop() {
+        const animate = () => {
+            requestAnimationFrame(animate);
+            
+            // Clear canvas
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            
+            // Render placed furniture
+            this.renderer.render(this.scene, this.camera);
+            
+            // Animate furniture (rotate slightly)
+            this.placedFurniture.forEach(obj => {
+                obj.rotation.y += 0.002;
+            });
+        };
+        
+        animate();
+    }
+    
+    placeFurniture() {
+        if (!this.selectedFurniture) {
+            this.showNotification('Please select furniture first', 'warning');
+            return;
+        }
+        
+        console.log('Placing furniture:', this.selectedFurniture.name);
+        
+        // Create furniture mesh
+        const geometry = new THREE.BoxGeometry(...this.selectedFurniture.size);
+        const material = new THREE.MeshStandardMaterial({
+            color: this.selectedFurniture.color,
+            metalness: 0.3,
+            roughness: 0.7
+        });
+        
+        const furniture = new THREE.Mesh(geometry, material);
+        furniture.castShadow = true;
+        furniture.receiveShadow = true;
+        
+        // Position in front of camera at reticle location
+        const reticleRect = document.getElementById('arReticle').getBoundingClientRect();
+        const canvasRect = this.canvas.getBoundingClientRect();
+        
+        // Convert screen position to 3D position
+        const x = ((reticleRect.left + reticleRect.width / 2 - canvasRect.left) / canvasRect.width) * 2 - 1;
+        const y = -((reticleRect.top + reticleRect.height / 2 - canvasRect.top) / canvasRect.height) * 2 + 1;
+        
+        // Place furniture at calculated position
+        const vector = new THREE.Vector3(x, y, -3);
+        vector.unproject(this.camera);
+        const dir = vector.sub(this.camera.position).normalize();
+        const distance = 3;
+        const pos = this.camera.position.clone().add(dir.multiplyScalar(distance));
+        
+        furniture.position.copy(pos);
+        furniture.position.y = -1; // Ground level
+        
+        // Add to scene
+        this.scene.add(furniture);
+        this.placedFurniture.push(furniture);
+        
+        this.showNotification(`${this.selectedFurniture.name} placed!`, 'success');
+        console.log('✓ Furniture placed. Total:', this.placedFurniture.length);
+    }
+    
+    clearAllFurniture() {
+        this.placedFurniture.forEach(obj => {
+            this.scene.remove(obj);
+        });
+        this.placedFurniture = [];
+        this.showNotification('All furniture cleared', 'info');
+        console.log('✓ All furniture cleared');
+    }
+    
+    showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `ar-notification ar-notification-${type}`;
+        notification.textContent = message;
+        
+        document.querySelector('.live-ar-container').appendChild(notification);
+        
+        setTimeout(() => {
+            notification.classList.add('show');
+        }, 100);
+        
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => notification.remove(), 300);
+        }, 2000);
+    }
+    
+    showError(message) {
+        alert('AR Error: ' + message);
+        window.location.href = '/design-view';
+    }
+}
+
+// Initialize when page loads
+let liveAR;
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('🏡 Live Camera AR System Starting...');
+    liveAR = new LiveCameraAR();
+});
+
+function closeLiveAR() {
+    if (liveAR && liveAR.video.srcObject) {
+        liveAR.video.srcObject.getTracks().forEach(track => track.stop());
+    }
+    window.location.href = '/design-view';
+}
+
+function closeInstructions() {
+    document.getElementById('arInstructions').style.display = 'none';
+}
+
+function captureARPhoto() {
+    if (!liveAR) return;
+    
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = liveAR.canvas.width;
+    tempCanvas.height = liveAR.canvas.height;
+    const tempCtx = tempCanvas.getContext('2d');
+    
+    // Draw video frame
+    tempCtx.drawImage(liveAR.video, 0, 0);
+    // Draw AR overlay
+    tempCtx.drawImage(liveAR.canvas, 0, 0);
+    
+    // Download image
+    tempCanvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ar-design-${Date.now()}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+    
+    liveAR.showNotification('📸 Photo captured!', 'success');
+}
+
+function placeFurniture() {
+    if (liveAR) liveAR.placeFurniture();
+}
+
+function clearAllFurniture() {
+    if (liveAR) liveAR.clearAllFurniture();
+}
+</script>
+
+<style>
+.live-ar-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    overflow: hidden;
+    z-index: 9999;
+}
+
+#arCameraView {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+#cameraFeed {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#arCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.ar-overlay-ui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.ar-overlay-ui > * {
+    pointer-events: auto;
+}
+
+.ar-top-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+    z-index: 10;
+}
+
+.ar-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: white;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.ar-icon-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.ar-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
+}
+
+.ar-reticle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    pointer-events: none;
+}
+
+.reticle-ring {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border: 3px solid rgba(102, 126, 234, 0.8);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+.reticle-dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    box-shadow: 0 0 20px var(--primary-color);
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 0.7;
+    }
+}
+
+.ar-bottom-controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 1rem;
+    background: linear-gradient(0deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+}
+
+.furniture-carousel-ar {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding: 1rem 0;
+    scrollbar-width: none;
+}
+
+.furniture-carousel-ar::-webkit-scrollbar {
+    display: none;
+}
+
+.furniture-item-ar {
+    min-width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: white;
+}
+
+.furniture-item-ar:hover,
+.furniture-item-ar.selected {
+    background: rgba(102, 126, 234, 0.3);
+    border-color: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.furniture-item-ar i {
+    font-size: 1.5rem;
+}
+
+.furniture-item-ar span {
+    font-size: 0.75rem;
+}
+
+.ar-action-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.ar-primary-btn,
+.ar-secondary-btn {
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.3s ease;
+}
+
+.ar-primary-btn {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    flex: 1;
+    justify-content: center;
+}
+
+.ar-primary-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+}
+
+.ar-secondary-btn {
+    background: rgba(239, 68, 68, 0.2);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(239, 68, 68, 0.5);
+    color: #ef4444;
+}
+
+.ar-secondary-btn:hover {
+    background: rgba(239, 68, 68, 0.3);
+}
+
+.ar-instructions-popup {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    z-index: 20;
+}
+
+.instruction-content {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+    max-width: 500px;
+    text-align: center;
+}
+
+.instruction-content h3 {
+    color: var(--text-primary);
+    margin-bottom: 1.5rem;
+}
+
+.instruction-content ol {
+    text-align: left;
+    color: var(--text-secondary);
+    line-height: 2;
+    margin-bottom: 2rem;
+}
+
+.instruction-content ol li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.instruction-content ol li i {
+    color: var(--primary-color);
+    font-size: 1.2rem;
+    width: 30px;
+}
+
+.surface-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(10px);
+    padding: 1.5rem 2rem;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: white;
+}
+
+.indicator-dot {
+    width: 12px;
+    height: 12px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+}
+
+.ar-notification {
+    position: absolute;
+    top: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    padding: 1rem 2rem;
+    border-radius: 50px;
+    color: white;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 30;
+}
+
+.ar-notification.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+.ar-notification-success {
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+}
+
+.ar-notification-warning {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
+
+.ar-notification-info {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+}
+</style>
+{% endblock %}
